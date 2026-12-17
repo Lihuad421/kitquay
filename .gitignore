@@ -1,0 +1,11 @@
+*.exe
+/kitquay
+*.log
+*.journal
+coverage.out
+*.test
+.DS_Store
+.idea/
+.vscode/
+.env
+*.local

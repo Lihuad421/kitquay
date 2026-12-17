@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>KitQuay · 器材借用台</title>
+    <style>
+      :root {
+        --paper: #f4f4ec;
+        --ink: #182f28;
+        --line: #d4dbd1;
+        --green: #135540;
+        --orange: #eb6e37;
+        --soft: #68766d;
+        --white: #fffefa;
+        --mono: ui-monospace, Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.6 system-ui,
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      main,
+      .nav {
+        max-width: 1180px;
+        margin: auto;
+        padding: 0 28px;
+      }
+      header {
+        background: var(--green);
+        color: white;
+      }
+      .nav,
+      .brand,
+      .between,
+      .controls,
+      .row,
+      .status,
+      summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .nav,
+      .between,
+      summary {
+        justify-content: space-between;
+      }
+      .nav {
+        height: 70px;
+      }
+      .brand {
+        font-size: 23px;
+        letter-spacing: -0.8px;
+        font-weight: 750;
+      }
+      .brand svg {
+        width: 36px;
+      }
+      .brand small {
+        font-size: 12px;
+        letter-spacing: 0.05em;
+        font-weight: 500;
+        border-left: 1px solid #699483;
+        padding-left: 14px;
+      }
+      .status {
+        font-size: 13px;
+        gap: 7px;
+      }
+      .status:before {
+        content: "";
+        display: block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ffc89a;
+      }
+      .status.live:before {
+        background: #b1eebd;
+      }
+      main {
+        padding-bottom: 50px;
+      }
+      .intro {
+        margin: 32px 0 16px;
+        align-items: flex-end;
+      }
+      h1,
+      h2,
+      p,
+      h3 {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(26px, 4vw, 35px);
+        letter-spacing: -0.05em;
+        line-height: 1.3;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      p {
+        color: var(--soft);
+        font-size: 14px;
+      }
+      .mono,
+      .tag,
+      code,
+      time {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .mono {
+        color: var(--soft);
+        font-size: 12px;
+        letter-spacing: 0.05em;
+      }
+      .intro p {
+        margin-top: 6px;
+      }
+      .inventory {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin: 16px 0 24px;
+      }
+      .asset,
+      .box,
+      .ticket,
+      details {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+      }
+      .asset {
+        position: relative;
+        overflow: hidden;
+        padding: 17px 16px;
+      }
+      .asset:after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: #75a990;
+      }
+      .asset.busy:after {
+        background: var(--orange);
+      }
+      .asset.reserve:after {
+        background: #b8a05c;
+      }
+      .asset strong {
+        font-size: 17px;
+        display: block;
+        overflow-wrap: anywhere;
+      }
+      .asset p {
+        font-size: 13px;
+        min-height: 21px;
+        overflow-wrap: anywhere;
+      }
+      .asset .mono {
+        display: block;
+        margin-bottom: 13px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        align-items: start;
+        gap: 24px;
+      }
+      .box {
+        padding: 23px;
+      }
+      .box > p {
+        margin-top: 4px;
+      }
+      label,
+      legend {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      label {
+        display: block;
+        margin: 20px 0 6px;
+      }
+      input[type="text"] {
+        width: 100%;
+        padding: 10px 12px;
+        background: white;
+        color: inherit;
+        border-radius: 8px;
+        border: 1px solid #b6c1b6;
+        font: inherit;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 16px 0 22px;
+        min-width: 0;
+      }
+      legend {
+        padding: 0;
+        margin-bottom: 7px;
+      }
+      .choices {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .pick {
+        position: relative;
+        display: inline-flex;
+        margin: 0;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      .pick input {
+        position: absolute;
+        opacity: 0;
+      }
+      .pick span,
+      .tag {
+        display: inline-block;
+        padding: 6px 12px;
+        font-size: 13px;
+        color: #3c584c;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        overflow-wrap: anywhere;
+      }
+      .pick input:checked + span {
+        color: white;
+        background: var(--green);
+        border-color: var(--green);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      .pick input:focus-visible + span,
+      summary:focus-visible {
+        outline: 3px solid #da7b32;
+        outline-offset: 3px;
+      }
+      button {
+        background: var(--green);
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font:
+          600 14px/1.35 system-ui,
+          sans-serif;
+        padding: 11px 16px;
+        color: #fff;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:hover {
+        filter: brightness(1.13);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button.secondary,
+      button.plain {
+        background: none;
+        color: var(--green);
+        border-color: #a7b6a8;
+      }
+      button.secondary:hover,
+      button.plain:hover {
+        background: #e3eadd;
+        filter: none;
+      }
+      button.plain {
+        border-color: transparent;
+      }
+      button.primary {
+        width: 100%;
+        padding: 13px;
+      }
+      .note {
+        margin: 18px 0 0;
+        padding-top: 15px;
+        border-top: 1px dashed var(--line);
+      }
+      .queuehead {
+        padding: 2px 0 13px;
+      }
+      #tickets {
+        display: grid;
+        gap: 10px;
+      }
+      .ticket {
+        padding: 17px 19px;
+      }
+      .ticket h3 {
+        font-size: 17px;
+        overflow-wrap: anywhere;
+      }
+      .ticket .badge {
+        color: var(--green);
+        background: #e1f0e3;
+        border-radius: 6px;
+        font-size: 13px;
+        padding: 4px 10px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .ticket.waiting .badge {
+        color: #795111;
+        background: #f8eccd;
+      }
+      .ticket.out .badge {
+        color: #85401c;
+        background: #fae5d9;
+      }
+      .ticket .row {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .ticket .items {
+        margin: 12px 0;
+      }
+      .items .tag {
+        padding: 2px 9px;
+        border: 0;
+        font-size: 13px;
+      }
+      .bottom {
+        border-top: 1px dashed var(--line);
+        padding-top: 12px;
+        flex-wrap: wrap;
+      }
+      .bottom button {
+        padding: 7px 13px;
+      }
+      time {
+        font-weight: 700;
+        color: #a0441b;
+      }
+      .blank {
+        padding: 44px 24px;
+        text-align: center;
+        border: 1px dashed #b5c4b7;
+        border-radius: 14px;
+      }
+      .blank strong {
+        display: block;
+        margin: 10px auto 4px;
+        font-size: 19px;
+      }
+      .blank svg {
+        width: 86px;
+      }
+      details {
+        margin: 20px 0;
+        padding: 14px 20px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      summary:after {
+        content: "＋";
+        font-weight: 400;
+      }
+      details[open] summary:after {
+        content: "－";
+      }
+      .history {
+        display: grid;
+        grid-template-columns: 85px 1fr auto;
+        gap: 8px;
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .history:first-child {
+        margin-top: 12px;
+      }
+      #message:not(:empty) {
+        padding: 9px 12px;
+        margin-bottom: 13px;
+        background: #fbe3d2;
+        color: #83381e;
+        border-radius: 8px;
+      }
+      footer {
+        font-size: 12px;
+        color: var(--soft);
+        margin-top: 24px;
+      }
+      @media (max-width: 800px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 18px;
+        }
+        .inventory {
+          grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+        }
+        .asset {
+          padding: 12px;
+        }
+        .asset .mono {
+          margin-bottom: 6px;
+        }
+        .intro {
+          flex-wrap: wrap;
+        }
+        .brand small {
+          display: none;
+        }
+        main,
+        .nav {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        .box {
+          padding: 17px;
+        }
+        .nav {
+          height: 60px;
+        }
+        .intro {
+          margin: 22px 0 12px;
+        }
+        .history {
+          grid-template-columns: 58px 1fr auto;
+        }
+        .history .mono {
+          font-size: 10px;
+        }
+        .ticket {
+          padding: 14px;
+        }
+        footer.between {
+          flex-wrap: wrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="nav">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <path
+              d="M5 13 20 5l15 8v16l-15 7-15-7zM5 13l15 8 15-8M20 21v15"
+              stroke="#faecd6"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+            />
+            <path d="m12 9 15 8v8" stroke="#ff975c" stroke-width="3.5" /></svg
+          >KitQuay<small>器材借用台</small>
+        </div>
+        <span class="status" id="connection" aria-live="polite">正在连接</span>
+      </div>
+    </header>
+    <main>
+      <div class="between intro">
+        <div>
+          <h1>今日器材流转</h1>
+          <p>整套器材同时可用时通知取件。互不占用的申请可以并行。</p>
+        </div>
+        <button class="secondary" id="sample" hidden>载入排队示例</button>
+      </div>
+      <div id="inventory" class="inventory" aria-label="器材情况"></div>
+      <div id="message" role="alert"></div>
+      <div class="layout">
+        <form class="box" id="intake">
+          <h2>登记借用</h2>
+          <p>同一单内的器材一起借出和归还。</p>
+          <label for="borrower">借用人代号</label
+          ><input
+            type="text"
+            id="borrower"
+            placeholder="例如，摄影组 A"
+            maxlength="48"
+            autocomplete="off"
+            required
+          />
+          <fieldset>
+            <legend>选择器材 · 可多选</legend>
+            <div class="choices" id="choices"></div>
+          </fieldset>
+          <button class="primary" id="submit" disabled>加入队列 →</button>
+          <div class="note"><p id="policy"></p></div>
+        </form>
+        <section>
+          <div class="between queuehead">
+            <h2>进行中的借用</h2>
+            <span class="mono" id="counter"></span>
+          </div>
+          <div id="tickets"></div>
+          <details>
+            <summary>最近状态变化</summary>
+            <div id="history"></div>
+          </details>
+        </section>
+      </div>
+      <footer class="between">
+        <span>仅限本机操作 · 日志会保存代号，请使用化名</span><span class="mono" id="revision"></span>
+      </footer>
+    </main>
+    <script>
+      "use strict";
+      const el = (id) => document.getElementById(id);
+      const labels = new Map(
+        Object.entries({
+          camera: "相机",
+          mic: "麦克风",
+          light: "补光灯",
+          recorder: "录音机",
+          tripod: "三脚架",
+        }),
+      );
+      const nameOf = (item) => labels.get(item) || item;
+      const stateName = {
+        waiting: "排队中",
+        held: "待取件",
+        out: "借用中",
+        expired: "取件超时",
+        cancelled: "已取消",
+        returned: "已归还",
+      };
+      const active = (t) => ["waiting", "out", "held"].includes(t.status);
+      const number = (id) => "#" + String(id).padStart(3, "0");
+      let latest,
+        currentTime,
+        receivedAt,
+        busy = false,
+        online = false;
+      function node(tag, text, cls) {
+        const n = document.createElement(tag);
+        if (text !== undefined) n.textContent = text;
+        if (cls) n.className = cls;
+        return n;
+      }
+      function setButtons() {
+        document.querySelectorAll("button").forEach((b) => (b.disabled = busy || !online));
+      }
+      function countdown() {
+        const now = currentTime + performance.now() - receivedAt;
+        document.querySelectorAll("time[data-end]").forEach((n) => {
+          const remaining = Math.max(0, Math.ceil((Number(n.dataset.end) - now) / 1000));
+          n.textContent = remaining + " 秒后释放";
+        });
+      }
+      setInterval(countdown, 300);
+      function card(t) {
+        const box = node("article", undefined, "ticket " + t.status);
+        const top = node("div", undefined, "between");
+        const identity = node("div", undefined, "row");
+        identity.append(node("span", number(t.id), "mono"), node("h3", t.borrower));
+        top.append(identity, node("span", stateName[t.status], "badge"));
+        const items = node("div", undefined, "row items");
+        t.items.forEach((item) => items.append(node("span", nameOf(item), "tag")));
+        const bottom = node("div", undefined, "between bottom");
+        if (t.status === "held") {
+          const clock = node("time");
+          clock.dataset.end = t.deadline_ms;
+          bottom.append(clock);
+        } else {
+          const reason =
+            t.status === "waiting"
+              ? t.blocked_by
+                  .map(
+                    (b) => nameOf(b.item) + " 等待 " + number(b.by) + "（" + stateName[b.reason] + "）",
+                  )
+                  .join(" · ")
+              : "请整套归还";
+          bottom.append(node("p", reason));
+        }
+        const controls = node("div", undefined, "row");
+        function button(label, action, cls) {
+          const b = node("button", label, cls);
+          b.setAttribute("aria-label", label + " " + number(t.id));
+          b.addEventListener("click", () => perform(() => post("/v1/tickets/" + t.id + "/" + action)));
+          controls.append(b);
+        }
+        if (t.status !== "out") button("取消", "cancel", "plain");
+        if (t.status === "held") button("确认取件", "collect");
+        if (t.status === "out") button("归还", "return");
+        bottom.append(controls);
+        box.append(top, items, bottom);
+        return box;
+      }
+      function render(data) {
+        if (!latest || data.policy.items.join() !== latest.policy.items.join()) {
+          el("choices").replaceChildren(
+            ...data.policy.items.map((item) => {
+              const label = node("label", undefined, "pick");
+              const input = node("input");
+              input.type = "checkbox";
+              input.value = item;
+              input.name = "equipment";
+              label.append(input, node("span", nameOf(item)));
+              return label;
+            }),
+          );
+        }
+        latest = data;
+        currentTime = data.now_ms;
+        receivedAt = performance.now();
+        el("policy").textContent =
+          "轮到后保留 " +
+          data.policy.hold_ms / 1000 +
+          " 秒。超时未取，整套释放给下一位。已借出器材需要手动归还。";
+        const live = data.tickets.filter(active);
+        el("sample").hidden =
+          live.length > 0 || !["camera", "light", "mic"].every((x) => data.policy.items.includes(x));
+        el("inventory").replaceChildren(
+          ...data.policy.items.map((item, i) => {
+            const match = live.find((t) => t.items.includes(item));
+            const tile = node(
+              "div",
+              undefined,
+              "asset " + (!match ? "" : match.status === "waiting" ? "reserve" : "busy"),
+            );
+            tile.append(
+              node("span", String(i + 1).padStart(2, "0") + " / " + item.toUpperCase(), "mono"),
+              node("strong", nameOf(item)),
+              node(
+                "p",
+                match
+                  ? number(match.id) +
+                      " · " +
+                      (match.status === "waiting" ? "排队优先" : stateName[match.status])
+                  : "可借用",
+              ),
+            );
+            return tile;
+          }),
+        );
+        el("counter").textContent =
+          live.length + " 单 · " + live.filter((t) => t.status === "waiting").length + " 单排队";
+        el("revision").textContent = "REV / " + String(data.revision).padStart(4, "0");
+        el("tickets").replaceChildren(...live.map(card));
+        if (!live.length) {
+          const empty = node("div", undefined, "blank");
+          empty.innerHTML =
+            '<svg viewBox="0 0 100 82" aria-hidden="true"><g fill="none" stroke="#326451" stroke-width="2.6" stroke-linejoin="round"><path fill="#e0ecdf" d="M16 28h68v43H16z"/><path fill="#fffefa" d="M8 28h84v12H8z"/><path d="M34 28V17h32v11M16 54h68M41 46h18v13H41z"/><path stroke="#eb6e37" stroke-width="6" d="M28 49v11m44-11v11"/></g></svg>';
+          empty.append(
+            node("strong", "借用台已就绪"),
+            node("p", "登记第一笔借用，或用排队示例观察器材如何分配。"),
+          );
+          el("tickets").append(empty);
+        }
+        el("history").replaceChildren(
+          ...[...data.recent].reverse().map((c) => {
+            const row = node("div", undefined, "history");
+            row.append(
+              node("span", "r" + c.revision, "mono"),
+              node("span", number(c.ticket) + " · " + stateName[c.status]),
+              node("span", new Date(c.at_ms).toLocaleString("zh-CN", { hour12: false }), "mono"),
+            );
+            return row;
+          }),
+        );
+        countdown();
+        setButtons();
+      }
+      async function post(url, payload) {
+        const opts = { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() } };
+        if (payload) {
+          opts.body = JSON.stringify(payload);
+          opts.headers["Content-Type"] = "application/json";
+        }
+        let response;
+        try {
+          response = await fetch(url, opts);
+        } catch {
+          response = await fetch(url, opts);
+        }
+        if (!response.ok) throw new Error((await response.json()).error);
+        return response.json();
+      }
+      async function perform(fn) {
+        if (busy || !online) return;
+        busy = true;
+        setButtons();
+        el("message").textContent = "";
+        try {
+          await fn();
+        } catch (err) {
+          el("message").textContent = "操作未确认，请检查最新状态 · " + err.message;
+        } finally {
+          busy = false;
+          setButtons();
+        }
+      }
+      el("intake").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const items = new FormData(e.target).getAll("equipment");
+        if (!items.length) {
+          el("message").textContent = "请至少选择一件器材。";
+          return;
+        }
+        perform(async () => {
+          await post("/v1/tickets", { borrower: el("borrower").value.trim(), items });
+          e.target.reset();
+        });
+      });
+      el("sample").addEventListener("click", () =>
+        perform(async () => {
+          const first = await post("/v1/tickets", { borrower: "溪岸 · 外拍", items: ["camera"] });
+          if (first.ticket.status === "held") await post("/v1/tickets/" + first.ticket.id + "/collect");
+          for (const [borrower, items] of [
+            ["林间 · 采访", ["camera", "mic"]],
+            ["长街 · 收音", ["mic"]],
+            ["日落 · 静物", ["light"]],
+          ]) {
+            await post("/v1/tickets", { borrower, items });
+          }
+        }),
+      );
+      const stream = new EventSource("/v1/events");
+      stream.onopen = () => {
+        online = true;
+        el("connection").textContent = "实时连接";
+        el("connection").classList.add("live");
+        setButtons();
+      };
+      stream.onerror = () => {
+        online = false;
+        el("connection").textContent = "正在重连";
+        el("connection").classList.remove("live");
+        setButtons();
+      };
+      stream.addEventListener("snapshot", (e) => render(JSON.parse(e.data)));
+    </script>
+  </body>
+</html>
